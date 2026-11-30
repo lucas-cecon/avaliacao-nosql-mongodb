@@ -5,9 +5,18 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:3000" },
-    { "key": "categoryId", "value": "" },
-    { "key": "productId", "value": "" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": ""
+    }
   ],
   "event": [
     {
@@ -15,15 +24,33 @@
       "script": {
         "type": "text/javascript",
         "exec": [
-          "pm.test('Resposta HTTP de sucesso', () => pm.expect(pm.response.code).to.be.within(200, 299));",
-          "if (pm.response.code === 200 && pm.request.url.toString().includes('/categories')) {",
-          "  const categories = pm.response.json();",
-          "  if (Array.isArray(categories) && categories.length) pm.collectionVariables.set('categoryId', categories[0]._id);",
-          "}",
-          "if (pm.response.code === 201 && pm.request.url.toString().includes('/products')) {",
-          "  const data = pm.response.json();",
-          "  pm.collectionVariables.set('productId', data._id);",
-          "}"
+          "const name = pm.info.requestName;",
+          "const body = pm.response.json();",
+          "const expects400 = name.includes('Validação') || name.includes('ID inválido') || name.includes('Filtro com operador') || name.includes('Parâmetro inválido');",
+          "const expects409 = name.includes('Estoque insuficiente');",
+          "pm.test('Status HTTP esperado', () => { if (expects400 || expects409) pm.expect(pm.response.code).to.eql(expects409 ? 409 : 400); else pm.expect(pm.response.code).to.be.within(200, 299); });",
+          "if (name.includes('Health')) pm.test('MongoDB conectado', () => pm.expect(body.database).to.eql(true));",
+          "if (name.includes('Listar categorias')) { pm.test('Categorias disponíveis', () => pm.expect(body).to.be.an('array').that.is.not.empty); pm.collectionVariables.set('categoryId', body[0]._id); }",
+          "if (name.includes('Criar produto')) { pm.test('Produto criado com estoque inteiro', () => { pm.expect(body._id).to.be.a('string'); pm.expect(body.quantidadeEstoque).to.eql(10); }); pm.collectionVariables.set('productId', body._id); }",
+          "if (name.includes('Consultar produto por ID')) pm.test('ID consultado corresponde ao criado', () => pm.expect(body._id).to.eql(pm.collectionVariables.get('productId')));",
+          "if (name.includes('ID inválido')) pm.test('ID inválido retorna erro seguro', () => pm.expect(body.erro).to.be.a('string'));",
+          "if (!expects400 && !expects409 && (name.includes('Listar produtos') || name.includes('Filtro') || name.includes('Busca') || name.includes('Filtros') || name.includes('Paginação'))) pm.test('Lista tem metadados de paginação', () => { pm.expect(body.items).to.be.an('array'); pm.expect(body.page).to.be.a('number'); pm.expect(body.limit).to.be.a('number'); pm.expect(body.total).to.be.a('number'); pm.expect(body.totalPages).to.be.a('number'); });",
+          "if (name.includes('igualdade - ativo')) pm.test('Todos os produtos estão ativos', () => pm.expect(body.items.every(item => item.ativo === true)).to.eql(true));",
+          "if (name.includes('estoque máximo')) pm.test('Estoque respeita o limite', () => { pm.expect(body.items).to.be.not.empty; pm.expect(body.items.every(item => item.quantidadeEstoque <= 10)).to.eql(true); });",
+          "if (name.includes('preço maior que')) pm.test('Preço aplica $gt', () => pm.expect(body.items.every(item => item.preco > 10)).to.eql(true));",
+          "if (name.includes('intervalo de preço')) pm.test('Preço aplica intervalo inclusivo', () => pm.expect(body.items.every(item => item.preco >= 10 && item.preco <= 100)).to.eql(true));",
+          "if (name.includes('Busca por termo')) pm.test('Regex localiza termo sem diferenciar caixa', () => pm.expect(body.items.length).to.be.greaterThan(0) && pm.expect(body.items.every(item => /usb/i.test(item.nome))).to.eql(true));",
+          "if (name.includes('Filtros lógicos E')) pm.test('$and exige ambas as condições', () => pm.expect(body.items.every(item => item.ativo === true && item.preco >= 10)).to.eql(true));",
+          "if (name.includes('Filtros lógicos OU')) pm.test('$or aceita qualquer condição', () => pm.expect(body.items.every(item => item.ativo === true || item.preco >= 10)).to.eql(true));",
+          "if (name.includes('existência de descrição')) pm.test('$exists true retorna descrição preenchida', () => pm.expect(body.items.length > 0 && body.items.every(item => typeof item.descricao === 'string' && item.descricao.length > 0)).to.eql(true));",
+          "if (name.includes('sem descrição')) pm.test('$exists false retorna documento sem campo', () => pm.expect(body.items.length > 0 && body.items.every(item => !Object.prototype.hasOwnProperty.call(item, 'descricao'))).to.eql(true));",
+          "if (name === 'Paginação') pm.test('Limit solicitado respeitado', () => pm.expect(body.items.length <= 5 && body.limit === 5).to.eql(true));",
+          "if (name.includes('Limite máximo')) pm.test('Limit máximo é 50', () => pm.expect(body.limit).to.eql(50));",
+          "if (name.includes('Validação') || name.includes('Filtro com operador')) pm.test('Entrada rejeitada sem executar operador MongoDB', () => pm.expect(body.erro).to.be.a('string'));",
+          "if (name.includes('Atualizar produto')) pm.test('$set e $inc atualizaram os campos', () => pm.expect(body.preco).to.eql(31.5) && pm.expect(body.quantidadeEstoque).to.eql(8) && pm.expect(body.descricao).to.eql('Cabo USB atualizado'));",
+          "if (name.includes('Estoque insuficiente')) pm.test('Estoque não fica negativo', () => pm.expect(body.erro).to.be.a('string'));",
+          "if (name.includes('Relatório de estoque')) pm.test('Aggregation retorna totais por categoria', () => pm.expect(body.length > 0 && body.every(row => typeof row.quantidadeProdutos === 'number' && typeof row.unidadesEmEstoque === 'number' && typeof row.valorTotalEmEstoque === 'number')).to.eql(true));",
+          "if (name.includes('Desativar produto')) pm.test('Exclusão lógica desativa o produto', () => pm.expect(body.ativo).to.eql(false));"
         ]
       }
     }
@@ -31,41 +58,228 @@
   "item": [
     {
       "name": "Health",
-      "request": { "method": "GET", "url": "{{baseUrl}}/api/health" }
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/health"
+      }
     },
-    { "name": "Listar categorias (salva a primeira categoryId)", "request": { "method": "GET", "url": "{{baseUrl}}/api/categories" } },
+    {
+      "name": "Listar categorias (salva a primeira categoryId)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/categories"
+      }
+    },
     {
       "name": "Criar produto",
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": { "mode": "raw", "raw": "{\n  \"nome\": \"Cabo USB\",\n  \"descricao\": \"Cabo USB de demonstração\",\n  \"preco\": 29.9,\n  \"estoque\": 10,\n  \"ativo\": true,\n  \"categoriaId\": \"{{categoryId}}\",\n  \"tags\": [\"usb\", \"cabo\"]\n}" },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Cabo USB\",\n  \"descricao\": \"Cabo USB de demonstração\",\n  \"preco\": 29.9,\n  \"quantidadeEstoque\": 10,\n  \"ativo\": true,\n  \"categoriaId\": \"{{categoryId}}\",\n  \"tags\": [\"usb\", \"cabo\"]\n}"
+        },
         "url": "{{baseUrl}}/api/products"
       }
     },
-    { "name": "Consultar produto por ID", "request": { "method": "GET", "url": "{{baseUrl}}/api/products/{{productId}}" } },
-    { "name": "Listar produtos", "request": { "method": "GET", "url": "{{baseUrl}}/api/products" } },
-    { "name": "Filtro igualdade - ativo", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?ativo=true" } },
-    { "name": "Filtro comparação - estoque máximo", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?estoqueMax=10" } },
-    { "name": "Filtro comparação - preço maior que", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?precoMaiorQue=10" } },
-    { "name": "Filtro intervalo de preço", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?precoMin=10&precoMax=100" } },
-    { "name": "Busca por termo", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?termo=usb" } },
-    { "name": "Filtros lógicos E", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?ativo=true&precoMin=10&modo=e" } },
-    { "name": "Filtros lógicos OU", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?ativo=true&precoMin=10&modo=ou" } },
-    { "name": "Filtro existência de descrição", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?somenteComDescricao=true" } },
-    { "name": "Filtro de documentos sem descrição", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?descricaoExiste=false" } },
-    { "name": "Paginação", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?page=1&limit=5" } },
-    { "name": "Limite máximo de paginação", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?page=1&limit=100" } },
+    {
+      "name": "Consultar ID inválido",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/nao-e-objectid"
+      }
+    },
+    {
+      "name": "Validação - rejeitar preço negativo",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Produto inválido\",\n  \"descricao\": \"Teste de validação\",\n  \"preco\": -1,\n  \"quantidadeEstoque\": 1,\n  \"ativo\": true,\n  \"categoriaId\": \"{{categoryId}}\",\n  \"tags\": []\n}"
+        },
+        "url": "{{baseUrl}}/api/products"
+      }
+    },
+    {
+      "name": "Validação - rejeitar campo desconhecido",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Produto inválido\",\n  \"descricao\": \"Teste de segurança\",\n  \"preco\": 1,\n  \"quantidadeEstoque\": 1,\n  \"ativo\": true,\n  \"categoriaId\": \"{{categoryId}}\",\n  \"tags\": [],\n  \"$where\": \"this.ativo == true\"\n}"
+        },
+        "url": "{{baseUrl}}/api/products"
+      }
+    },
+    {
+      "name": "Filtro com operador MongoDB enviado pelo cliente",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?ativo%5B%24ne%5D=false"
+      }
+    },
+    {
+      "name": "Consultar produto por ID",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{productId}}"
+      }
+    },
+    {
+      "name": "Listar produtos",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products"
+      }
+    },
+    {
+      "name": "Filtro igualdade - ativo",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?ativo=true"
+      }
+    },
+    {
+      "name": "Filtro comparação - estoque máximo",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?estoqueMax=10"
+      }
+    },
+    {
+      "name": "Filtro comparação - preço maior que",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?precoMaiorQue=10"
+      }
+    },
+    {
+      "name": "Filtro intervalo de preço",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?precoMin=10&precoMax=100"
+      }
+    },
+    {
+      "name": "Busca por termo",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?termo=usb"
+      }
+    },
+    {
+      "name": "Filtros lógicos E",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?ativo=true&precoMin=10&modo=e"
+      }
+    },
+    {
+      "name": "Filtros lógicos OU",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?ativo=true&precoMin=10&modo=ou"
+      }
+    },
+    {
+      "name": "Filtro existência de descrição",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?somenteComDescricao=true"
+      }
+    },
+    {
+      "name": "Filtro de documentos sem descrição",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?descricaoExiste=false"
+      }
+    },
+    {
+      "name": "Paginação",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?page=1&limit=5"
+      }
+    },
+    {
+      "name": "Limite máximo de paginação",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?page=1&limit=100"
+      }
+    },
+    {
+      "name": "Parâmetro inválido na paginação",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?page=abc&limit=5"
+      }
+    },
     {
       "name": "Atualizar produto e decrementar estoque",
       "request": {
         "method": "PATCH",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": { "mode": "raw", "raw": "{\n  \"preco\": 31.5,\n  \"estoqueDelta\": -2,\n  \"descricao\": \"Cabo USB atualizado\"\n}" },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"preco\": 31.5,\n  \"quantidadeEstoqueDelta\": -2,\n  \"descricao\": \"Cabo USB atualizado\"\n}"
+        },
         "url": "{{baseUrl}}/api/products/{{productId}}"
       }
     },
-    { "name": "Relatório de estoque por categoria", "request": { "method": "GET", "url": "{{baseUrl}}/api/reports/stock-by-category" } },
-    { "name": "Desativar produto", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/products/{{productId}}" } }
+    {
+      "name": "Relatório de estoque por categoria",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/reports/stock-by-category"
+      }
+    },
+    {
+      "name": "Estoque insuficiente não altera produto",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"quantidadeEstoqueDelta\": -9999\n}"
+        },
+        "url": "{{baseUrl}}/api/products/{{productId}}"
+      }
+    },
+    {
+      "name": "Desativar produto",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/products/{{productId}}"
+      }
+    }
   ]
 }

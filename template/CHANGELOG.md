@@ -1,5 +1,6 @@
 # Changelog
 
 ## 1.0.0
-- Estrutura inicial da API de avaliação MongoDB.
-- Rotas REST, conexão Mongoose, seed fictício e seis TODOs para implementação.
+- Implemented product and category models, including the `quantidadeEstoque` field and timestamps.
+- Added product CRUD, validated filters, stable pagination, aggregation report, request collection, and security checks.
+- Documented explain output and verified backup and restoration on local test databases.

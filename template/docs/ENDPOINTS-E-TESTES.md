@@ -17,7 +17,7 @@ As requisições estão disponíveis em `postman/avaliacao-mongodb.postman_colle
   "nome": "Monitor 24",
   "descricao": "Monitor Full HD",
   "preco": 899.9,
-  "estoque": 10,
+  "quantidadeEstoque": 10,
   "ativo": true,
   "categoriaId": "ID_DE_CATEGORIA",
   "tags": ["monitor", "fullhd"]
@@ -41,9 +41,9 @@ As requisições estão disponíveis em `postman/avaliacao-mongodb.postman_colle
 ## Atualizar
 `PATCH /api/products/:id`
 ```json
-{ "preco": 950, "estoqueDelta": -2, "descricao": "Monitor atualizado" }
+{ "preco": 950, "quantidadeEstoqueDelta": -2, "descricao": "Monitor atualizado" }
 ```
-O serviço deverá traduzir os campos aceitos para $set e estoqueDelta para $inc.
+O serviço deverá traduzir os campos aceitos para $set e quantidadeEstoqueDelta para $inc em `quantidadeEstoque`.
 
 ## Excluir/desativar
 `DELETE /api/products/:id`

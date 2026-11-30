@@ -11,7 +11,7 @@
 - `_id`: ObjectId.
 - `nome`, `descricao`: strings.
 - `preco`: number, não negativo.
-- `estoque`: number, inteiro não negativo.
+- `quantidadeEstoque`: number, inteiro não negativo.
 - `ativo`: boolean.
 - `categoriaId`: ObjectId com referência a Category.
 - `tags`: array de strings.

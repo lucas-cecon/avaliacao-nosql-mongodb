@@ -7,7 +7,7 @@ const categorySchema = new Schema(
     descricao: { type: String, trim: true, maxlength: 200 },
     ativa: { type: Boolean, default: true },
   },
-  { timestamps: true },
+  { timestamps: true, versionKey: false },
 );
 
 export const Category = model('Category', categorySchema);

@@ -4,7 +4,12 @@
 - Verificar que .env está no .gitignore.
 - Confirmar que a URI não aparece no código nem nos logs.
 - Mostrar que a API aceita apenas campos e filtros previstos.
-- Explicar usuário MongoDB com privilégio mínimo.
+- Criar um usuário da aplicação limitado a leitura/escrita no banco da avaliação, sem permissões administrativas:
+  ```javascript
+  use avaliacao_nosql_dsm
+  db.createUser({ user: "app_user", pwd: passwordPrompt(), roles: [{ role: "readWrite", db: "avaliacao_nosql_dsm" }] })
+  ```
+- Guardar a URI desse usuário somente no `.env`; não compartilhar a senha.
 - Não usar credenciais reais no repositório ou em capturas.
 
 ## Monitoramento com explain
@@ -22,6 +27,6 @@ mongodump --uri="mongodb://127.0.0.1:27017/avaliacao_nosql_dsm" --out="./backup"
 
 ## Restauração em outro banco de teste
 ```bash
-mongorestore --uri="mongodb://127.0.0.1:27017/avaliacao_nosql_dsm_restore" ./backup/avaliacao_nosql_dsm
+mongorestore --uri="mongodb://127.0.0.1:27017/avaliacao_nosql_dsm_restore" --nsInclude="avaliacao_nosql_dsm.*" --nsFrom="avaliacao_nosql_dsm.*" --nsTo="avaliacao_nosql_dsm_restore.*" ./backup/avaliacao_nosql_dsm
 ```
 Nunca restaure sobre banco de produção durante a avaliação. Registre os comandos, o banco de destino e a confirmação da restauração.

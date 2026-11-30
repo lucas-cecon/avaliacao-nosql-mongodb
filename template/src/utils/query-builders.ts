@@ -43,7 +43,7 @@ export function buildProductFilter(query: Record<string, unknown>): ProductFilte
   if (precoMin !== undefined || precoMax !== undefined) {
     clauses.push({ preco: { ...(precoMin === undefined ? {} : { $gte: precoMin }), ...(precoMax === undefined ? {} : { $lte: precoMax }) } });
   }
-  if (estoqueMax !== undefined) clauses.push({ estoque: { $lte: estoqueMax } });
+  if (estoqueMax !== undefined) clauses.push({ quantidadeEstoque: { $lte: estoqueMax } });
   if (query.categoriaId !== undefined) {
     const categoriaId = String(query.categoriaId);
     if (!mongoose.isValidObjectId(categoriaId)) throw new HttpError(400, 'categoriaId inválido.');
