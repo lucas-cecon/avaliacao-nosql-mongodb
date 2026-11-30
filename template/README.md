@@ -1,6 +1,6 @@
-# Template reduzido — Avaliação prática MongoDB DSM
+# Avaliação prática MongoDB DSM
 
-Projeto-base Node.js + TypeScript + Express + Mongoose + MongoDB, organizado em MVC. A infraestrutura, conexão, rotas e seed estão preparados; os pontos avaliativos estão marcados com TODO.
+API REST de catálogo de produtos e categorias em Node.js, TypeScript, Express, Mongoose e MongoDB, seguindo a estrutura MVC do template do professor.
 
 ## Preparação
 1. Requer Node.js 20+ e MongoDB local ou Atlas.
@@ -10,12 +10,15 @@ Projeto-base Node.js + TypeScript + Express + Mongoose + MongoDB, organizado em 
 5. Execute `npm run dev`.
 6. Teste `GET http://localhost:3000/api/health`.
 
-## TODOs do estudante
-1. `src/models/product.model.ts`: validações e índice.
-2. `src/services/product.service.ts`: criação e consulta por ID.
-3. Filtros permitidos: igualdade, comparação, intervalo, regex, operadores lógicos e $exists.
-4. Atualização com $set/$inc e exclusão/desativação.
-5. Paginação com page/limit e ordenação estável.
-6. Aggregation de estoque por categoria.
+## Recursos implementados
 
-Consulte `docs/` para modelagem, endpoints, evidências e roteiro de segurança/backup. Nunca versione o arquivo .env nem use o seed em banco com dados reais.
+- Validações e índices para `Product`.
+- CRUD de produtos; exclusão lógica com `ativo=false`.
+- Filtros permitidos, paginação estável e limite máximo de 50.
+- Atualização com `$set` e `$inc`, protegendo o estoque contra valores negativos.
+- Relatório de estoque por categoria via Aggregation Framework.
+- Health check, Helmet, CORS, logging e tratamento seguro de erros.
+
+Consulte `docs/` para modelagem, endpoints, evidências e roteiro de segurança/backup. Importe `postman/avaliacao-mongodb.postman_collection.json` no Postman.
+
+**Atenção:** `npm run seed` apaga as coleções `products` e `categories` do banco configurado. Use somente banco de teste. Nunca versione `.env`, credenciais ou dumps.

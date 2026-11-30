@@ -1,6 +1,16 @@
-/** TODO – ALUNO: implementar page/limit, mínimo 1, máximo 100, ordenação estável,
- * skip e metadados. Documentar quando paginação por cursor é preferível.
- */
-export function parsePagination(_page?: string, _limit?: string) {
-  throw new Error('TODO: implemente parsePagination().');
+import { HttpError } from './http-error';
+
+export function parsePagination(pageValue?: unknown, limitValue?: unknown) {
+  const parse = (value: unknown, fallback: number, field: string) => {
+    if (value === undefined || value === '') return fallback;
+    if (typeof value !== 'string' || !/^\d+$/.test(value)) throw new HttpError(400, `${field} deve ser um inteiro positivo.`);
+    const number = Number(value);
+    if (!Number.isSafeInteger(number) || number < 1) throw new HttpError(400, `${field} deve ser um inteiro positivo.`);
+    return number;
+  };
+
+  const page = parse(pageValue, 1, 'page');
+  const requestedLimit = parse(limitValue, 10, 'limit');
+  const limit = Math.min(requestedLimit, 50);
+  return { page, limit, skip: (page - 1) * limit };
 }

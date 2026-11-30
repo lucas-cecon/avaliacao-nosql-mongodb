@@ -1,8 +1,8 @@
 {
-  "name": "template-reduzido-avaliacao-mongodb-dsm",
+  "name": "avaliacao-pratica-mongodb-dsm",
   "version": "1.0.0",
   "private": true,
-  "description": "Template didático reduzido para avaliação prática de MongoDB em 3 horas",
+  "description": "API REST de catálogo MongoDB para avaliação prática DSM",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",

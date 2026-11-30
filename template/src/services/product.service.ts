@@ -1,34 +1,162 @@
-import mongoose, { FilterQuery } from 'mongoose';
+import mongoose from 'mongoose';
+import { Category } from '../models/category.model';
 import { Product } from '../models/product.model';
+import { parsePagination } from '../utils/pagination';
+import { buildProductFilter } from '../utils/query-builders';
 import { HttpError } from '../utils/http-error';
 
-// TODO 2 – ALUNO: implementar criação e consulta por ID.
-export async function createProduct(data: Record<string, unknown>) {
-  throw new Error('TODO 2: implementar createProduct com Product.create().');
+type ProductInput = Record<string, unknown>;
+
+function assertObjectId(id: string): void {
+  if (!mongoose.isValidObjectId(id)) throw new HttpError(400, 'ID de produto inválido.');
 }
+
+function validateRequiredProductFields(data: ProductInput): asserts data is ProductInput & {
+  nome: string;
+  preco: number;
+  estoque: number;
+  categoriaId: string;
+} {
+  if (typeof data.nome !== 'string' || data.nome.trim().length < 2) {
+    throw new HttpError(400, 'nome deve ter ao menos 2 caracteres.');
+  }
+  if (typeof data.preco !== 'number' || !Number.isFinite(data.preco) || data.preco < 0) {
+    throw new HttpError(400, 'preco deve ser numérico e não negativo.');
+  }
+  if (typeof data.estoque !== 'number' || !Number.isInteger(data.estoque) || data.estoque < 0) {
+    throw new HttpError(400, 'estoque deve ser inteiro e não negativo.');
+  }
+  if (typeof data.categoriaId !== 'string' || !mongoose.isValidObjectId(data.categoriaId)) {
+    throw new HttpError(400, 'categoriaId inválido.');
+  }
+  if (data.ativo !== undefined && typeof data.ativo !== 'boolean') throw new HttpError(400, 'ativo deve ser booleano.');
+  if (data.descricao !== undefined && data.descricao !== null && typeof data.descricao !== 'string') {
+    throw new HttpError(400, 'descricao deve ser texto.');
+  }
+  if (data.tags !== undefined && (!Array.isArray(data.tags) || data.tags.some((tag) => typeof tag !== 'string'))) {
+    throw new HttpError(400, 'tags deve ser uma lista de textos.');
+  }
+}
+
+export async function createProduct(data: ProductInput) {
+  validateRequiredProductFields(data);
+  if (!(await Category.exists({ _id: data.categoriaId }))) {
+    throw new HttpError(400, 'categoriaId não corresponde a uma categoria existente.');
+  }
+
+  return Product.create({
+    nome: data.nome,
+    descricao: data.descricao,
+    preco: data.preco,
+    estoque: data.estoque,
+    ativo: data.ativo,
+    categoriaId: data.categoriaId,
+    tags: data.tags,
+  });
+}
+
 export async function getProductById(id: string) {
-  throw new Error('TODO 2: validar ObjectId, consultar por ID e retornar 404 se ausente.');
+  assertObjectId(id);
+  const product = await Product.findById(id);
+  if (!product) throw new HttpError(404, 'Produto não encontrado.');
+  return product;
 }
 
-// TODO 3 – ALUNO: construir filtro somente com parâmetros permitidos.
-export function buildProductFilter(query: Record<string, unknown>): FilterQuery<unknown> {
-  throw new Error('TODO 3: implementar filtros MongoDB permitidos.');
-}
-
-// TODO 4 – ALUNO: implementar update com $set e $inc (quando estoqueDelta for informado).
-export async function updateProduct(id: string, data: Record<string, unknown>) {
-  throw new Error('TODO 4: usar findByIdAndUpdate com operadores explícitos e runValidators.');
-}
-export async function deleteProduct(id: string) {
-  throw new Error('TODO 4: implementar exclusão ou desativação do produto.');
-}
-
-// TODO 5 – ALUNO: implementar paginação, limit máximo 50 e ordenação estável.
 export async function listProducts(query: Record<string, unknown>) {
-  throw new Error('TODO 5: implementar filtro + skip + limit + metadados.');
+  const filter = buildProductFilter(query);
+  const { page, limit, skip } = parsePagination(query.page, query.limit);
+  const [items, total] = await Promise.all([
+    Product.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit),
+    Product.countDocuments(filter),
+  ]);
+
+  return { items, page, limit, total, totalPages: Math.ceil(total / limit) };
 }
 
-// TODO 6 – ALUNO: pipeline com $match, $group, $project e $sort.
+export async function updateProduct(id: string, data: ProductInput) {
+  assertObjectId(id);
+  const allowed = new Set(['nome', 'descricao', 'preco', 'estoque', 'ativo', 'categoriaId', 'tags', 'estoqueDelta']);
+  const unknown = Object.keys(data).find((key) => !allowed.has(key));
+  if (unknown) throw new HttpError(400, `Campo não permitido: ${unknown}.`);
+
+  const set: Record<string, unknown> = {};
+  for (const field of ['nome', 'descricao', 'preco', 'estoque', 'ativo', 'categoriaId', 'tags']) {
+    if (Object.hasOwn(data, field)) set[field] = data[field];
+  }
+  if (set.nome !== undefined && (typeof set.nome !== 'string' || set.nome.trim().length < 2)) {
+    throw new HttpError(400, 'nome deve ter ao menos 2 caracteres.');
+  }
+  if (set.descricao !== undefined && set.descricao !== null && typeof set.descricao !== 'string') {
+    throw new HttpError(400, 'descricao deve ser texto.');
+  }
+  if (set.preco !== undefined && (typeof set.preco !== 'number' || !Number.isFinite(set.preco) || set.preco < 0)) {
+    throw new HttpError(400, 'preco deve ser numérico e não negativo.');
+  }
+  if (set.estoque !== undefined && (typeof set.estoque !== 'number' || !Number.isInteger(set.estoque) || set.estoque < 0)) {
+    throw new HttpError(400, 'estoque deve ser inteiro e não negativo.');
+  }
+  if (set.ativo !== undefined && typeof set.ativo !== 'boolean') throw new HttpError(400, 'ativo deve ser booleano.');
+  if (set.tags !== undefined && (!Array.isArray(set.tags) || set.tags.some((tag) => typeof tag !== 'string'))) {
+    throw new HttpError(400, 'tags deve ser uma lista de textos.');
+  }
+  if (set.categoriaId !== undefined) {
+    if (typeof set.categoriaId !== 'string' || !mongoose.isValidObjectId(set.categoriaId)) {
+      throw new HttpError(400, 'categoriaId inválido.');
+    }
+    if (!(await Category.exists({ _id: set.categoriaId }))) {
+      throw new HttpError(400, 'categoriaId não corresponde a uma categoria existente.');
+    }
+  }
+
+  const hasStockDelta = data.estoqueDelta !== undefined;
+  if (hasStockDelta && (typeof data.estoqueDelta !== 'number' || !Number.isInteger(data.estoqueDelta))) {
+    throw new HttpError(400, 'estoqueDelta deve ser um inteiro.');
+  }
+  if (hasStockDelta && Object.hasOwn(set, 'estoque')) throw new HttpError(400, 'Use estoque ou estoqueDelta, não ambos.');
+  if (Object.keys(set).length === 0 && !hasStockDelta) throw new HttpError(400, 'Informe ao menos um campo para atualizar.');
+
+  const delta = hasStockDelta ? (data.estoqueDelta as number) : 0;
+  const filter = { _id: id, ...(delta < 0 ? { estoque: { $gte: -delta } } : {}) };
+  const update = {
+    ...(Object.keys(set).length ? { $set: set } : {}),
+    ...(hasStockDelta ? { $inc: { estoque: delta } } : {}),
+  };
+  const product = await Product.findOneAndUpdate(filter, update, { new: true, runValidators: true });
+  if (product) return product;
+  if (!(await Product.exists({ _id: id }))) throw new HttpError(404, 'Produto não encontrado.');
+  throw new HttpError(409, 'A atualização deixaria o estoque negativo.');
+}
+
+export async function deleteProduct(id: string) {
+  assertObjectId(id);
+  const product = await Product.findByIdAndUpdate(id, { $set: { ativo: false } }, { new: true, runValidators: true });
+  if (!product) throw new HttpError(404, 'Produto não encontrado.');
+  return product;
+}
+
 export async function stockByCategory() {
-  throw new Error('TODO 6: implementar aggregation pipeline.');
+  return Product.aggregate([
+    { $match: { ativo: true } },
+    {
+      $group: {
+        _id: '$categoriaId',
+        quantidadeProdutos: { $sum: 1 },
+        unidadesEmEstoque: { $sum: '$estoque' },
+        valorTotalEmEstoque: { $sum: { $multiply: ['$preco', '$estoque'] } },
+      },
+    },
+    { $lookup: { from: Category.collection.name, localField: '_id', foreignField: '_id', as: 'categoria' } },
+    { $unwind: '$categoria' },
+    {
+      $project: {
+        _id: 0,
+        categoriaId: '$_id',
+        categoria: '$categoria.nome',
+        quantidadeProdutos: 1,
+        unidadesEmEstoque: 1,
+        valorTotalEmEstoque: { $round: ['$valorTotalEmEstoque', 2] },
+      },
+    },
+    { $sort: { categoria: 1 } },
+  ]);
 }

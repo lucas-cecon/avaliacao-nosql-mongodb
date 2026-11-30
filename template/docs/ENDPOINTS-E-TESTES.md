@@ -2,8 +2,13 @@
 
 Base URL: `http://localhost:3000`
 
+As requisições estão disponíveis em `postman/avaliacao-mongodb.postman_collection.json`. Execute `npm run seed` somente em banco de teste; o comando apaga as coleções `products` e `categories`.
+
 ## Health
 `GET /api/health`
+
+## Categorias
+`GET /api/categories` lista as categorias para obter um `categoriaId` válido.
 
 ## Criar produto
 `POST /api/products`
@@ -22,10 +27,13 @@ Base URL: `http://localhost:3000`
 ## Listar e filtrar
 - `GET /api/products?page=1&limit=5`
 - `GET /api/products?ativo=true`
+- `GET /api/products?precoMaiorQue=100` (usa `$gt`)
 - `GET /api/products?precoMin=100&precoMax=500`
 - `GET /api/products?estoqueMax=10`
 - `GET /api/products?termo=notebook`
 - `GET /api/products?somenteComDescricao=true`
+- `GET /api/products?descricaoExiste=false`
+- Combine filtros com `modo=e` (padrão `$and`) ou `modo=ou` (`$or`).
 
 ## Consultar por ID
 `GET /api/products/:id`

@@ -8,6 +8,7 @@ import { errorHandler } from './middleware/error-handler';
 import healthRoutes from './routes/health.routes';
 import productRoutes from './routes/product.routes';
 import reportRoutes from './routes/report.routes';
+import categoryRoutes from './routes/category.routes';
 
 export const app = express();
 app.use(helmet());
@@ -19,6 +20,7 @@ app.get('/', (_req, res) => res.json({ name: 'API Avaliação NoSQL DSM', versio
 app.use('/api/health', healthRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/categories', categoryRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
