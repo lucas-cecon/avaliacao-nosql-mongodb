@@ -4,10 +4,10 @@
   "private": true,
   "description": "API REST de catálogo MongoDB para avaliação prática DSM",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "npm run build && node --watch dist/src/server.js",
     "build": "tsc",
     "start": "node dist/src/server.js",
-    "seed": "tsx src/seed.ts",
+    "seed": "npm run build && node dist/src/seed.js",
     "test": "vitest run"
   },
   "dependencies": {
@@ -23,7 +23,6 @@
     "@types/express": "^4.17.21",
     "@types/morgan": "^1.9.9",
     "@types/node": "^22.10.5",
-    "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8",
     "supertest": "^7.0.0",
