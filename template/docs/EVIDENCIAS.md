@@ -55,4 +55,4 @@ As capturas de tela e o relatório reunido estão em [`docs/evidencias/`](./evid
 - `00-api-health.png`: resposta real de `GET /api/health`.
 - `02-aggregation-api.png`: resposta real do endpoint de aggregation.
 - `01-api-postman.png`, `02-aggregation.png`, `03-explain.png` e `04-backup-restauracao.png`: páginas de evidência dos resultados executados.
-- `EVIDENCIAS-VISUAIS.pdf`: relatório visual consolidado em quatro páginas.
+- `EVIDENCIAS-VISUAIS.pdf`: relatório visual consolidado em PDF com seis capturas.
