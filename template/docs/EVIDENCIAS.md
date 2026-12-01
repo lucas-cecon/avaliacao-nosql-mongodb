@@ -47,3 +47,7 @@ mongorestore --drop --uri="mongodb://127.0.0.1:27017/avaliacao_nosql_dsm_restore
 ```
 
 Resultado real: backup com 20 produtos e 4 categorias; restauração em `avaliacao_nosql_dsm_restore` de 24 documentos, 0 falhas. As duas coleções e os índices foram restaurados. O banco de restauração é separado do banco original.
+
+## Capturas de execucao
+
+Capturas de tela reunidas no [PDF de evidencias visuais](evidencias/EVIDENCIAS-VISUAIS.pdf).
