@@ -24,6 +24,8 @@ As requisições estão disponíveis em `postman/avaliacao-mongodb.postman_colle
 }
 ```
 
+O campo canônico é `quantidadeEstoque`; a API também aceita `estoque` nos exemplos do guia em PDF e o normaliza para o mesmo campo.
+
 ## Listar e filtrar
 - `GET /api/products?page=1&limit=5`
 - `GET /api/products?ativo=true`

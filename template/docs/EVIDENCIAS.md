@@ -1,32 +1,58 @@
 # Evidências da avaliação MongoDB
 
-- **Nome:** Guilherme Henrique de Oliveira
+- **Aluno:** Guilherme Henrique de Oliveira
 - **Turma:** DSM — 3º semestre
-- **Data:** 30/11/2026
+- **Data da execução:** 30/11/2026
+- **Repositório:** [avaliacao-nosql-mongodb](https://github.com/lucas-cecon/avaliacao-nosql-mongodb), branch `trabalho-mongodb`.
 
 ## API e consultas
 
-Coleção executada: `postman/avaliacao-mongodb.postman_collection.json`, contra `http://localhost:3000` e MongoDB local de teste `avaliacao_nosql_dsm`.
+A coleção `postman/avaliacao-mongodb.postman_collection.json` foi executada com Postman CLI contra `http://localhost:3000` e o banco local de teste `avaliacao_nosql_dsm`.
 
-- Endpoints testados: `GET /api/health`, `GET /api/categories`, `POST /api/products`, `GET /api/products/:id`, `GET /api/products`, `PATCH /api/products/:id`, `DELETE /api/products/:id` e `GET /api/reports/stock-by-category`.
-- Consultas: `ativo=true`, `precoMaiorQue=10` (`$gt`), `estoqueMax=10` (`$lte` em `quantidadeEstoque`), intervalo `precoMin=10&precoMax=100`, regex sem diferenciar maiúsculas/minúsculas (`termo=usb`), combinações `$and`/`$or`, `$exists` com e sem descrição e paginação `limit=5`/`limit=100` (limitado a 50).
-- Resultado Postman: 25 requisições, 59 asserções aprovadas e 0 falhas (Postman CLI; execução local, sem publicação na nuvem).
+- **Resultado:** 28 requisições, 66 asserções aprovadas e 0 falhas.
+- **Endpoints:** `GET /api/health` (200); `GET /api/categories` (200); `POST /api/products` (201); `GET /api/products/:id` (200; ID inválido 400); `GET /api/products` (200; paginação inválida e operador MongoDB enviado pelo cliente 400); `PATCH /api/products/:id` (200; estoque insuficiente 409); `DELETE /api/products/:id` (200, exclusão lógica); `GET /api/reports/stock-by-category` (200).
+- **Compatibilidade com o enunciado:** criação usando `estoque` (201), atualização com `estoqueDelta` (200) e exclusão do produto de exemplo (200). O campo persistido continua sendo `quantidadeEstoque`.
+- **Consultas:** `ativo=true` (igualdade); `precoMaiorQue=100` (`$gt`); `estoqueMax=10` (`$lte` em `quantidadeEstoque`); `precoMin=100&precoMax=500` (intervalo inclusivo); `termo=usb` (regex escapada, sem diferenciar caixa); `modo=e` e `modo=ou` (condições `$and`/`$or`); filtros `$exists` para descrição presente e ausente; paginação `limit=5` e `limit=100` (cap aplicado em 50).
+- **Validações de segurança:** preço negativo, campos não permitidos, ID inválido, página não numérica e operador de consulta enviado pelo cliente foram rejeitados com HTTP 400; payload não executou operadores MongoDB.
 
 ## Aggregation e explain
 
-- Resultado observado: Armazenamento — 3 produtos, 91 unidades, R$ 18.380,00; Informática — 3, 16, R$ 66.500,00; Periféricos — 3, 62, R$ 14.959,00; Áudio — 3, 46, R$ 6.947,50.
-- Pipeline: `$match` considera produtos ativos; `$group` agrupa por categoria e calcula contagem, unidades e valor (`preco × quantidadeEstoque`); `$lookup`/`$unwind` recuperam os dados da categoria; `$project` escolhe e formata os campos; `$sort` ordena pelo nome da categoria.
-- Explain executado no `mongosh`: `db.products.find({ ativo: true, preco: { $gte: 100, $lte: 1000 } }).explain("executionStats")`.
-- Resultado observado: `executionTimeMillis=0`, `totalDocsExamined=6`, `totalKeysExamined=6`; plano `IXSCAN` no índice `ativo_1_preco_1`, seguido de `FETCH`. O índice composto atende igualdade em `ativo` e intervalo em `preco`, reduzindo a leitura em relação a examinar toda a coleção.
+Resultado real de `GET /api/reports/stock-by-category` após o seed e a execução da coleção:
+
+| Categoria | Produtos | Unidades em estoque | Valor em estoque |
+| --- | ---: | ---: | ---: |
+| Armazenamento | 3 | 91 | R$ 18.380,00 |
+| Informática | 3 | 16 | R$ 66.500,00 |
+| Periféricos | 3 | 62 | R$ 14.959,00 |
+| Áudio | 3 | 46 | R$ 6.947,50 |
+
+O pipeline aplica `$match` aos produtos ativos, agrupa por categoria com `$group`, calcula quantidade e valor (`preco × quantidadeEstoque`), usa `$lookup`/`$unwind` para obter a categoria, seleciona os campos com `$project` e ordena com `$sort`.
+
+Consulta executada no `mongosh`:
+
+```js
+db.products.find({ ativo: true, preco: { $gte: 100, $lte: 1000 } }).explain("executionStats")
+```
+
+Resultado observado: `executionTimeMillis=0`, `totalDocsExamined=6`, `totalKeysExamined=6`; plano `FETCH` sobre `IXSCAN` no índice `ativo_1_preco_1`. O índice composto atende à igualdade em `ativo` e ao intervalo em `preco`, examinando os documentos correspondentes ao intervalo em vez de percorrer a coleção inteira. O tempo pode variar entre execuções; na verificação da restauração foi 15 ms.
 
 ## Backup e restauração
 
-Comandos executados no banco local de teste:
+Executado em MongoDB local de teste, sem credenciais no código:
 
 ```powershell
 $env:MONGODB_URI = "mongodb://127.0.0.1:27017/avaliacao_nosql_dsm"
 mongodump --uri="$env:MONGODB_URI" --out="./backup"
-mongorestore --uri="mongodb://127.0.0.1:27017/avaliacao_nosql_dsm_restore" --nsInclude="avaliacao_nosql_dsm.*" --nsFrom="avaliacao_nosql_dsm.*" --nsTo="avaliacao_nosql_dsm_restore.*" ./backup/avaliacao_nosql_dsm
+mongorestore --drop --uri="mongodb://127.0.0.1:27017/avaliacao_nosql_dsm_restore" --nsInclude="avaliacao_nosql_dsm.*" --nsFrom="avaliacao_nosql_dsm.*" --nsTo="avaliacao_nosql_dsm_restore.*" ./backup/avaliacao_nosql_dsm
 ```
 
-- Resultado observado: backup de 17 produtos e 4 categorias; restauração em `avaliacao_nosql_dsm_restore` concluída com 21 documentos, 0 falhas; as duas coleções e os índices foram conferidos.
+Resultado real: backup com 18 produtos e 4 categorias; restauração em `avaliacao_nosql_dsm_restore` de 22 documentos, 0 falhas. As duas coleções e os índices foram restaurados. O banco de restauração é separado do banco original.
+
+## Arquivos de evidência visual
+
+As capturas de tela e o relatório reunido estão em [`docs/evidencias/`](./evidencias/).
+
+- `00-api-health.png`: resposta real de `GET /api/health`.
+- `02-aggregation-api.png`: resposta real do endpoint de aggregation.
+- `01-api-postman.png`, `02-aggregation.png`, `03-explain.png` e `04-backup-restauracao.png`: páginas de evidência dos resultados executados.
+- `EVIDENCIAS-VISUAIS.pdf`: relatório visual consolidado em quatro páginas.

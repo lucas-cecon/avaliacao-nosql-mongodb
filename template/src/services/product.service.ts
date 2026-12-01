@@ -7,6 +7,21 @@ import { HttpError } from '../utils/http-error';
 
 type ProductInput = Record<string, unknown>;
 
+function normalizeStockFields(data: ProductInput): ProductInput {
+  const normalized = { ...data };
+  if (Object.hasOwn(data, 'estoque')) {
+    if (Object.hasOwn(data, 'quantidadeEstoque')) throw new HttpError(400, 'Use apenas estoque ou quantidadeEstoque.');
+    normalized.quantidadeEstoque = data.estoque;
+    delete normalized.estoque;
+  }
+  if (Object.hasOwn(data, 'estoqueDelta')) {
+    if (Object.hasOwn(data, 'quantidadeEstoqueDelta')) throw new HttpError(400, 'Use apenas estoqueDelta ou quantidadeEstoqueDelta.');
+    normalized.quantidadeEstoqueDelta = data.estoqueDelta;
+    delete normalized.estoqueDelta;
+  }
+  return normalized;
+}
+
 function assertObjectId(id: string): void {
   if (!mongoose.isValidObjectId(id)) throw new HttpError(400, 'ID de produto inválido.');
 }
@@ -39,6 +54,7 @@ function validateRequiredProductFields(data: ProductInput): asserts data is Prod
 }
 
 export async function createProduct(data: ProductInput) {
+  data = normalizeStockFields(data);
   const allowed = new Set(['nome', 'descricao', 'preco', 'quantidadeEstoque', 'ativo', 'categoriaId', 'tags']);
   const unknown = Object.keys(data).find((key) => !allowed.has(key));
   if (unknown) throw new HttpError(400, `Campo não permitido: ${unknown}.`);
@@ -78,6 +94,7 @@ export async function listProducts(query: Record<string, unknown>) {
 
 export async function updateProduct(id: string, data: ProductInput) {
   assertObjectId(id);
+  data = normalizeStockFields(data);
   const allowed = new Set(['nome', 'descricao', 'preco', 'quantidadeEstoque', 'ativo', 'categoriaId', 'tags', 'quantidadeEstoqueDelta']);
   const unknown = Object.keys(data).find((key) => !allowed.has(key));
   if (unknown) throw new HttpError(400, `Campo não permitido: ${unknown}.`);

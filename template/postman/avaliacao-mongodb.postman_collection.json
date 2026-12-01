@@ -16,6 +16,10 @@
     {
       "key": "productId",
       "value": ""
+    },
+    {
+      "key": "legacyProductId",
+      "value": ""
     }
   ],
   "event": [
@@ -37,11 +41,11 @@
           "if (!expects400 && !expects409 && (name.includes('Listar produtos') || name.includes('Filtro') || name.includes('Busca') || name.includes('Filtros') || name.includes('Paginação'))) pm.test('Lista tem metadados de paginação', () => { pm.expect(body.items).to.be.an('array'); pm.expect(body.page).to.be.a('number'); pm.expect(body.limit).to.be.a('number'); pm.expect(body.total).to.be.a('number'); pm.expect(body.totalPages).to.be.a('number'); });",
           "if (name.includes('igualdade - ativo')) pm.test('Todos os produtos estão ativos', () => pm.expect(body.items.every(item => item.ativo === true)).to.eql(true));",
           "if (name.includes('estoque máximo')) pm.test('Estoque respeita o limite', () => { pm.expect(body.items).to.be.not.empty; pm.expect(body.items.every(item => item.quantidadeEstoque <= 10)).to.eql(true); });",
-          "if (name.includes('preço maior que')) pm.test('Preço aplica $gt', () => pm.expect(body.items.every(item => item.preco > 10)).to.eql(true));",
-          "if (name.includes('intervalo de preço')) pm.test('Preço aplica intervalo inclusivo', () => pm.expect(body.items.every(item => item.preco >= 10 && item.preco <= 100)).to.eql(true));",
+          "if (name.includes('preço maior que')) pm.test('Preço aplica $gt', () => pm.expect(body.items.every(item => item.preco > 100)).to.eql(true));",
+          "if (name.includes('intervalo de preço')) pm.test('Preço aplica intervalo inclusivo', () => pm.expect(body.items.every(item => item.preco >= 100 && item.preco <= 500)).to.eql(true));",
           "if (name.includes('Busca por termo')) pm.test('Regex localiza termo sem diferenciar caixa', () => pm.expect(body.items.length).to.be.greaterThan(0) && pm.expect(body.items.every(item => /usb/i.test(item.nome))).to.eql(true));",
-          "if (name.includes('Filtros lógicos E')) pm.test('$and exige ambas as condições', () => pm.expect(body.items.every(item => item.ativo === true && item.preco >= 10)).to.eql(true));",
-          "if (name.includes('Filtros lógicos OU')) pm.test('$or aceita qualquer condição', () => pm.expect(body.items.every(item => item.ativo === true || item.preco >= 10)).to.eql(true));",
+          "if (name.includes('Filtros lógicos E')) pm.test('$and exige ambas as condições', () => pm.expect(body.items.every(item => item.ativo === true && item.preco >= 100)).to.eql(true));",
+          "if (name.includes('Filtros lógicos OU')) pm.test('$or aceita qualquer condição', () => pm.expect(body.items.every(item => item.ativo === true || item.preco >= 100)).to.eql(true));",
           "if (name.includes('existência de descrição')) pm.test('$exists true retorna descrição preenchida', () => pm.expect(body.items.length > 0 && body.items.every(item => typeof item.descricao === 'string' && item.descricao.length > 0)).to.eql(true));",
           "if (name.includes('sem descrição')) pm.test('$exists false retorna documento sem campo', () => pm.expect(body.items.length > 0 && body.items.every(item => !Object.prototype.hasOwnProperty.call(item, 'descricao'))).to.eql(true));",
           "if (name === 'Paginação') pm.test('Limit solicitado respeitado', () => pm.expect(body.items.length <= 5 && body.limit === 5).to.eql(true));",
@@ -50,7 +54,10 @@
           "if (name.includes('Atualizar produto')) pm.test('$set e $inc atualizaram os campos', () => pm.expect(body.preco).to.eql(31.5) && pm.expect(body.quantidadeEstoque).to.eql(8) && pm.expect(body.descricao).to.eql('Cabo USB atualizado'));",
           "if (name.includes('Estoque insuficiente')) pm.test('Estoque não fica negativo', () => pm.expect(body.erro).to.be.a('string'));",
           "if (name.includes('Relatório de estoque')) pm.test('Aggregation retorna totais por categoria', () => pm.expect(body.length > 0 && body.every(row => typeof row.quantidadeProdutos === 'number' && typeof row.unidadesEmEstoque === 'number' && typeof row.valorTotalEmEstoque === 'number')).to.eql(true));",
-          "if (name.includes('Desativar produto')) pm.test('Exclusão lógica desativa o produto', () => pm.expect(body.ativo).to.eql(false));"
+          "if (name.includes('Desativar produto')) pm.test('Exclusão lógica desativa o produto', () => pm.expect(body.ativo).to.eql(false));",
+          "if (name.includes('exemplo do guia PDF')) { pm.test('estoque é normalizado para quantidadeEstoque', () => pm.expect(body.quantidadeEstoque).to.eql(3)); pm.collectionVariables.set('legacyProductId', body._id); }",
+          "if (name.includes('Desativar produto do guia')) pm.test('Alias também usa exclusão lógica', () => pm.expect(body.ativo).to.eql(false));",
+          "if (name.includes('Atualizar estoque pelo alias do guia')) pm.test('estoqueDelta usa $inc no campo canônico', () => pm.expect(body.quantidadeEstoque).to.eql(2));"
         ]
       }
     }
@@ -167,14 +174,14 @@
       "name": "Filtro comparação - preço maior que",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/api/products?precoMaiorQue=10"
+        "url": "{{baseUrl}}/api/products?precoMaiorQue=100"
       }
     },
     {
       "name": "Filtro intervalo de preço",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/api/products?precoMin=10&precoMax=100"
+        "url": "{{baseUrl}}/api/products?precoMin=100&precoMax=500"
       }
     },
     {
@@ -188,14 +195,14 @@
       "name": "Filtros lógicos E",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/api/products?ativo=true&precoMin=10&modo=e"
+        "url": "{{baseUrl}}/api/products?ativo=true&precoMin=100&modo=e"
       }
     },
     {
       "name": "Filtros lógicos OU",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/api/products?ativo=true&precoMin=10&modo=ou"
+        "url": "{{baseUrl}}/api/products?ativo=true&precoMin=100&modo=ou"
       }
     },
     {
@@ -279,6 +286,47 @@
       "request": {
         "method": "DELETE",
         "url": "{{baseUrl}}/api/products/{{productId}}"
+      }
+    },
+    {
+      "name": "Compatibilidade com exemplo do guia PDF",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Cabo do guia\",\n  \"preco\": 9.5,\n  \"estoque\": 3,\n  \"ativo\": true,\n  \"categoriaId\": \"{{categoryId}}\",\n  \"tags\": [\n    \"guia\"\n  ]\n}"
+        },
+        "url": "{{baseUrl}}/api/products"
+      }
+    },
+    {
+      "name": "Atualizar estoque pelo alias do guia PDF",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estoqueDelta\": -1\n}"
+        },
+        "url": "{{baseUrl}}/api/products/{{legacyProductId}}"
+      }
+    },
+    {
+      "name": "Desativar produto do guia",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/products/{{legacyProductId}}"
       }
     }
   ]

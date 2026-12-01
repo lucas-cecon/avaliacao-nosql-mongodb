@@ -12,6 +12,7 @@
 - `nome`, `descricao`: strings.
 - `preco`: number, não negativo.
 - `quantidadeEstoque`: number, inteiro não negativo.
+- A API também aceita `estoque` como alias nos exemplos do guia em PDF e sempre armazena/retorna `quantidadeEstoque`.
 - `ativo`: boolean.
 - `categoriaId`: ObjectId com referência a Category.
 - `tags`: array de strings.
