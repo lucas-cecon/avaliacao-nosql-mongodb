@@ -46,13 +46,4 @@ mongodump --uri="$env:MONGODB_URI" --out="./backup"
 mongorestore --drop --uri="mongodb://127.0.0.1:27017/avaliacao_nosql_dsm_restore" --nsInclude="avaliacao_nosql_dsm.*" --nsFrom="avaliacao_nosql_dsm.*" --nsTo="avaliacao_nosql_dsm_restore.*" ./backup/avaliacao_nosql_dsm
 ```
 
-Resultado real: backup com 18 produtos e 4 categorias; restauração em `avaliacao_nosql_dsm_restore` de 22 documentos, 0 falhas. As duas coleções e os índices foram restaurados. O banco de restauração é separado do banco original.
-
-## Arquivos de evidência visual
-
-As capturas de tela e o relatório reunido estão em [`docs/evidencias/`](./evidencias/).
-
-- `00-api-health.png`: resposta real de `GET /api/health`.
-- `02-aggregation-api.png`: resposta real do endpoint de aggregation.
-- `01-api-postman.png`, `02-aggregation.png`, `03-explain.png` e `04-backup-restauracao.png`: páginas de evidência dos resultados executados.
-- `EVIDENCIAS-VISUAIS.pdf`: relatório visual consolidado em PDF com seis capturas.
+Resultado real: backup com 20 produtos e 4 categorias; restauração em `avaliacao_nosql_dsm_restore` de 24 documentos, 0 falhas. As duas coleções e os índices foram restaurados. O banco de restauração é separado do banco original.
